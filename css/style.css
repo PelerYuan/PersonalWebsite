@@ -4938,7 +4938,7 @@ a[data-placeholder]:focus-visible::after {
 
 /* =========================================================
    Off-screen animations rest
-   main.js marks .hero / .section / .block with .is-idle while they are far from the viewport.
+   main.js marks .hero / .section / .block / .fade-up with .is-idle while they are far from the viewport.
    Every endless animation below stops there, so the page only animates what you can see
    (they pick up exactly where they paused). One-shot entrances and the hero's identity timer
    are deliberately not listed.
@@ -4960,6 +4960,11 @@ a[data-placeholder]:focus-visible::after {
 .is-idle .book__sheen::before,
 .is-idle .flow__link::before,
 .is-idle .tl-item.is-current .tl-item__node::after,
-.is-idle .history__item.is-current::after {
+.is-idle .history__item.is-current::after,
+/* these are observed units themselves, so .is-idle sits on the element (or its owner) rather than an ancestor */
+.topic.is-idle,
+.curious__more.is-idle,
+.rig__wire--data.is-idle,
+.reach__link.is-idle strong::after {
   animation-play-state: paused;
 }

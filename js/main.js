@@ -380,14 +380,15 @@ const accentObserver = new IntersectionObserver(
 
 /* ---------- Rest endless animations while their section is off screen ---------- */
 // style.css lists which animations stop under .is-idle. The page only animates what you can see.
-// Sections and blocks can be several screens tall, so the smaller .fade-up units are watched too:
-// an animation rests as soon as its own card or figure is far from the viewport.
+// Sections and blocks can be several screens tall, so the smaller .fade-up units, diagrams (.figure),
+// mail links and the long wires are watched too: an animation rests as soon as its own host is far
+// from the viewport.
 {
   const idleObserver = new IntersectionObserver(
     (entries) => entries.forEach((entry) => entry.target.classList.toggle('is-idle', !entry.isIntersecting)),
-    { rootMargin: '80px 0px' }
+    { rootMargin: '0px' }
   );
-  document.querySelectorAll('.hero, .section, .block, .fade-up').forEach((el) => idleObserver.observe(el));
+  document.querySelectorAll('.hero, .section, .block, .fade-up, .figure, .reach__link, .rig__wire--data').forEach((el) => idleObserver.observe(el));
 }
 
 /* ---------- Phone menu ---------- */
