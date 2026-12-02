@@ -1121,6 +1121,161 @@ img {
   transform: scaleX(var(--p));
 }
 
+/* ---------- Honour (Dean's Commendation) ---------- */
+.honour {
+  margin-top: 24px;
+  padding: 18px 20px 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--accent-soft), transparent 70%);
+}
+
+.honour__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.honour__medal {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 8px 18px -8px var(--accent);
+}
+
+.honour__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.honour__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.05rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.honour__rule {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+  transition: color 0.25s, text-decoration-color 0.25s;
+}
+
+.honour__rule:hover,
+.honour__rule:focus-visible {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+.honour__count {
+  flex: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.9rem;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.honour__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.honour__item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px 12px 18px;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 20%, var(--line));
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.6s var(--ease-out) calc(0.5s + var(--i) * 0.28s),
+    transform 0.7s var(--ease-out) calc(0.5s + var(--i) * 0.28s);
+}
+
+/* the accent edge fills in after the pill appears, like a bar completing */
+.honour__item::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--accent);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 0.7s var(--ease-out) calc(0.8s + var(--i) * 0.28s);
+}
+
+.is-in .honour__item {
+  opacity: 1;
+  transform: none;
+}
+
+.is-in .honour__item::before {
+  transform: scaleY(1);
+}
+
+.honour__sem {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.honour__gpa {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.honour__gpa b {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.honour__note {
+  margin: 12px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .honour__item,
+  .honour__item::before {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
 /* =========================================================
    Blocks — sibling parts of one section (e.g. Student →
    Education, Personal Learning). Same header, same accent.
@@ -4287,6 +4442,30 @@ h3 {
 
   .edu-card__school {
     font-size: 1.25rem;
+  }
+
+  .honour {
+    padding: 16px;
+  }
+
+  .honour__list {
+    grid-template-columns: 1fr;
+  }
+
+  .honour__head {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    row-gap: 12px;
+  }
+
+  .honour__text {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .honour__count {
+    font-size: 1.5rem;
   }
 
   .jump {
