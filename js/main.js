@@ -463,13 +463,38 @@ document.querySelectorAll('[data-carousel]').forEach((root) => {
 const lightbox = document.getElementById('lightbox');
 const lightboxImg = lightbox.querySelector('.lightbox__img');
 
+// Tiles may carry a small thumbnail with the original in data-full: the thumbnail shows at once,
+// then the original replaces it as soon as it has loaded.
+const preloadFull = (img) => {
+  if (img.dataset.full && !img.dataset.fullRequested) {
+    img.dataset.fullRequested = '1';
+    new Image().src = img.dataset.full;
+  }
+};
+
+let lightboxToken = 0;
 function openLightbox(img) {
+  const token = ++lightboxToken;
   lightboxImg.src = img.currentSrc || img.src;
   lightboxImg.alt = img.alt;
   lightbox.showModal();
+  if (img.dataset.full) {
+    const full = new Image();
+    full.src = img.dataset.full;
+    full
+      .decode()
+      .then(() => {
+        if (token === lightboxToken && lightbox.open) lightboxImg.src = img.dataset.full;
+      })
+      .catch(() => {});
+  }
 }
 
 document.querySelectorAll('[data-lightbox]').forEach((btn) => {
+  // Start fetching the original when the pointer or finger gets close, so it is ready by the click
+  ['pointerenter', 'focus', 'touchstart'].forEach((type) =>
+    btn.addEventListener(type, () => btn.querySelectorAll('img[data-full]').forEach(preloadFull), { passive: true, once: true })
+  );
   // In a carousel, open whichever slide is showing
   btn.addEventListener('click', () => openLightbox(btn.querySelector('img.is-active') || btn.querySelector('img')));
 });
