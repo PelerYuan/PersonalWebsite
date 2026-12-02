@@ -1,0 +1,107 @@
+/* =========================================================
+   Dark mode
+   Loaded only when the dark theme is on. The day stylesheet is written with tokens, so most of
+   the work is the palette below; the rest are the few places that hard-code a light colour.
+   ========================================================= */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0d0d0f;
+  --surface: #17171b;
+  --text: #f4f4f5;
+  --text-muted: #a3a3ad;
+  --text-faint: #6e6e78;
+  --line: #2b2b32;
+
+  /* A dark page needs a little more of the identity colour to feel tinted */
+  --page: color-mix(in srgb, var(--accent) calc(var(--tint) * 1.7), var(--bg));
+  --accent-soft: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+[data-theme='dark'] ::selection {
+  color: #0d0d0f;
+}
+
+/* ---------- Text that sat on a saturated colour: the lighter dark-mode accents want dark ink ---------- */
+[data-theme='dark'] :is(.reach__btn:not(.reach__btn--ghost), .honour__medal, .vrow__tag, .ops__bar::after, a[data-placeholder]::after),
+[data-theme='dark'] :is(.jump:hover .jump__ring, .tile__btn:hover, .vrow:hover .vrow__play, .carousel__nav:hover, .reach__link:hover .reach__icon) {
+  color: #0d0d0f;
+}
+
+/* ---------- Hairlines and dots that were stone-grey on white ---------- */
+[data-theme='dark'] .hero__grid {
+  background-image: radial-gradient(circle, #34343c 1px, transparent 1.2px);
+}
+
+[data-theme='dark'] :is(.progress__item:hover::before, .carousel__dot::before) {
+  background: #3a3a43;
+}
+
+[data-theme='dark'] .carousel__dot:hover::before {
+  background: color-mix(in srgb, var(--accent) 50%, #3a3a43);
+}
+
+[data-theme='dark'] :is(.jump.is-disabled .jump__ring, .tl-item__node) {
+  border-color: #3a3a43;
+}
+
+[data-theme='dark'] :is(.figure__key--power) {
+  border-top-color: #6e6e78;
+}
+
+[data-theme='dark'] .rig__wire--power {
+  stroke: #6e6e78;
+}
+
+/* ---------- Things that were mixed with white ---------- */
+[data-theme='dark'] .hero__aurora {
+  --hue-d: color-mix(in srgb, var(--accent) 70%, #000);
+}
+
+[data-theme='dark'] .stat__bar span {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, #000), var(--accent));
+}
+
+[data-theme='dark'] .ops__bar {
+  background: color-mix(in srgb, var(--accent) 80%, #000);
+}
+
+[data-theme='dark'] .rig__frame {
+  fill: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+
+[data-theme='dark'] .diagram .node:hover > rect:first-child {
+  fill: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+
+[data-theme='dark'] .diagram .edge__label {
+  stroke: var(--surface);
+}
+
+[data-theme='dark'] .topic__icon {
+  background: color-mix(in srgb, var(--c) 16%, var(--surface));
+}
+
+/* The five "beyond" colours are mid-tones: lift them so the big names read on a dark page */
+[data-theme='dark'] :is(.topic__name, .topic__icon) {
+  color: color-mix(in srgb, var(--c) 68%, #fff);
+}
+
+[data-theme='dark'] .vrow__play {
+  background: rgba(244, 244, 245, 0.9);
+  color: #0d0d0f;
+}
+
+/* ---------- Pictures that are mostly white paper: keep them from glaring ---------- */
+[data-theme='dark'] :is(.tile__media, .edu-card__logo) {
+  background: #ececee;
+}
+
+[data-theme='dark'] :is(.tile__media img, .feature__media img, .strip img, .book__img, .note__fig img, .carousel__slide img) {
+  filter: brightness(0.92);
+}
+
+/* ---------- Depth: shadows need more weight to show on a dark page ---------- */
+[data-theme='dark'] :is(.edu-card, .tile, .strip, .figure, .quote, .ops, .note, .xl__card, .notice, .review) {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}

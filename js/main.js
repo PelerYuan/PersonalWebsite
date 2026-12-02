@@ -26,6 +26,8 @@ const jumpKicker = document.getElementById('jumpKicker');
 const jumpTitle = document.getElementById('jumpTitle');
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Night mode swaps the identity colours for neon ones (theme.js provides the map); day mode is unchanged
+const tone = (c) => (window.__tone ? window.__tone(c) : c);
 const pad = (n) => String(n).padStart(2, '0');
 
 let current = -1;
@@ -103,7 +105,7 @@ function setRole(next) {
   current = next;
   const role = ROLES[next];
 
-  if (heroInView) root.style.setProperty('--accent', role.accent);
+  if (heroInView) root.style.setProperty('--accent', tone(role.accent));
   swapWord(role.title);
 
   updateJump(role, next, prev < 0);
@@ -143,7 +145,7 @@ document.addEventListener('visibilitychange', () => setPaused('hidden', document
    ========================================================= */
 const sections = [...document.querySelectorAll('.section[data-accent]')];
 const navLinks = [...document.querySelectorAll('.nav__links a[data-section]')];
-sections.forEach((s) => s.style.setProperty('--accent', s.dataset.accent));
+sections.forEach((s) => s.style.setProperty('--accent', tone(s.dataset.accent)));
 
 // Whatever crosses the middle of the viewport owns the page accent
 // (nav dot, selection colour…). The hero keeps rotating only while it owns it.
@@ -162,7 +164,7 @@ const accentObserver = new IntersectionObserver(
       });
       root.style.setProperty(
         '--accent',
-        heroInView ? ROLES[current].accent : entry.target.dataset.accent
+        tone(heroInView ? ROLES[current].accent : entry.target.dataset.accent)
       );
       // The page background takes a faint tint of that colour (none for the neutral sections)
       root.style.setProperty('--tint', heroInView ? '2%' : entry.target.dataset.tint || '3%');
@@ -171,6 +173,14 @@ const accentObserver = new IntersectionObserver(
   { rootMargin: '-50% 0px -50% 0px' }
 );
 [hero, ...sections].forEach((el) => accentObserver.observe(el));
+
+// Switching theme re-tones the accent colours already applied
+window.addEventListener('themechange', () => {
+  sections.forEach((s) => s.style.setProperty('--accent', tone(s.dataset.accent)));
+  const under = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+  const sec = under && under.closest('.section[data-accent]');
+  root.style.setProperty('--accent', tone(heroInView || !sec ? ROLES[current].accent : sec.dataset.accent));
+});
 
 /* ---------- Hero name: letters lean towards the pointer and take on the identity's colour ---------- */
 {
