@@ -63,7 +63,13 @@
   /* the page itself takes a faint tint of whichever identity is being read */
   --page: color-mix(in srgb, var(--accent) var(--tint), var(--bg));
 
-  transition: --accent 0.9s var(--ease-in-out), --tint 0.9s var(--ease-in-out);
+  /* The identity colour fades only on the few elements where the change is seen (.hero__name and .nav; the aurora cross-fades two layers instead).
+     Fading it on :root, or on the whole .hero, re-styles that entire subtree every frame and drops frames. */
+  --accent-ease: --accent 0.9s var(--ease-in-out), --tint 0.9s var(--ease-in-out);
+}
+
+.hero__name {
+  transition: var(--accent-ease);
 }
 
 /* =========================================================
@@ -83,6 +89,7 @@ html {
 body {
   margin: 0;
   background: var(--page);
+  transition: background-color 0.9s var(--ease-in-out); /* the page tint follows the identity colour */
   color: var(--text);
   font-family: var(--font-body);
   font-size: 16px;
@@ -130,7 +137,7 @@ img {
   position: fixed;
   inset: 0 0 auto 0;
   z-index: 50;
-  transition: background-color 0.3s, box-shadow 0.3s, backdrop-filter 0.3s;
+  transition: background-color 0.3s, box-shadow 0.3s, backdrop-filter 0.3s, var(--accent-ease);
 }
 
 .nav.is-scrolled {
@@ -313,8 +320,16 @@ img {
 .hero__fx {
   position: absolute;
   inset: 0;
-  -webkit-mask-image: radial-gradient(ellipse 94% 88% at 50% 50%, #000 46%, transparent 100%);
-  mask-image: radial-gradient(ellipse 94% 88% at 50% 50%, #000 46%, transparent 100%);
+}
+
+/* The field fades into the page at its edges. This is a veil in the page colour on top, not a mask:
+   a mask over moving layers makes the browser redraw the whole hero as one offscreen surface every frame. */
+.hero__fx::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 94% 88% at 50% 50%, transparent 46%, var(--bg) 100%);
 }
 
 /* the current identity's colour and its neighbours on the colour wheel */
@@ -325,6 +340,16 @@ img {
   --hue-d: color-mix(in srgb, var(--accent) 70%, #ffffff);
   position: absolute;
   inset: 0;
+  /* Two stacked layers take turns: the one coming in is painted once in its colour, then only its opacity animates */
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.9s var(--ease-in-out), visibility 0s linear 0.9s;
+}
+
+.hero__aurora.is-front {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.9s var(--ease-in-out), visibility 0s;
 }
 
 @supports (color: oklch(from red l c h)) {
@@ -2187,7 +2212,8 @@ img {
   border-radius: 8px;
 }
 
-.feature__kicker {
+.feature__kicker,
+.prod__kicker {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -2199,14 +2225,16 @@ img {
   color: var(--accent);
 }
 
-.feature__kicker span {
+.feature__kicker span,
+.prod__kicker span {
   padding: 3px 8px;
   border-radius: 6px;
   background: var(--accent-soft);
   letter-spacing: 0.04em;
 }
 
-.feature__title {
+.feature__title,
+.prod__title {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 600;
@@ -2282,6 +2310,91 @@ h3 {
   align-items: center;
   gap: 10px;
   margin-top: 22px;
+}
+
+/* ---------- In Production / Teaching: light cards for work that has left the lab ---------- */
+.prod {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.prod__card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(22px, 2.6vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(12, 12, 13, 0.03);
+  transition: border-color 0.3s, box-shadow 0.5s var(--ease-out);
+}
+
+.prod__card:hover {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+  box-shadow: 0 28px 56px -32px color-mix(in srgb, var(--accent) 45%, rgba(12, 12, 13, 0.25));
+}
+
+.prod__kicker {
+  margin-bottom: 12px;
+}
+
+.prod__title {
+  font-size: 1.35rem;
+}
+
+.prod__text {
+  margin: 10px 0 0;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.prod .feature__tags {
+  margin-top: 16px;
+}
+
+.prod__foot {
+  margin-top: auto;
+  padding-top: 22px;
+}
+
+/* a small state pill after the kicker */
+.prod__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: 4px;
+  font-style: normal;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.prod__status::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-faint);
+}
+
+.prod__status--live {
+  color: #059669;
+}
+
+.prod__status--live::before {
+  background: currentColor;
+}
+
+.prod__status--wip::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+@media (max-width: 760px) {
+  .prod {
+    grid-template-columns: 1fr;
+  }
 }
 
 .feature__hint {

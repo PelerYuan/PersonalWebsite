@@ -8,10 +8,10 @@
    ========================================================= */
 const ROLES = [
   { title: 'Student',            verb: 'Learning',  line: 'Always learning.',                   accent: '#2563eb', section: '#student', sectionLabel: 'Education & Personal Learning' },
-  { title: 'Software Architect', verb: 'Building',  line: 'Building, end to end.',              accent: '#7c3aed', section: '#architect', sectionLabel: 'Projects & AI' },
+  { title: 'Software Architect', verb: 'Building',  line: 'Building, end to end.',              accent: '#7c3aed', section: '#architect', sectionLabel: 'Projects, AI & Production' },
   { title: 'Hardware Engineer',  verb: 'Wiring',    line: 'Wiring ideas into the real world.',  accent: '#ea580c', section: '#hardware', sectionLabel: 'Deployment & Competitions' },
   { title: 'Server O&M',         verb: 'Hosting',   line: 'Keeping things running.',            accent: '#059669', section: '#server', sectionLabel: 'The Homelab' },
-  { title: 'Technical Writer',   verb: 'Explaining', line: 'Making hard things clear.',          accent: '#e11d48', section: '#writing', sectionLabel: 'The Book & Translations' },
+  { title: 'Educator',          verb: 'Teaching',  line: 'Making hard things clear.',          accent: '#e11d48', section: '#teaching', sectionLabel: 'Teaching & The Book' },
 ];
 
 const root = document.documentElement;
@@ -26,6 +26,7 @@ const jumpKicker = document.getElementById('jumpKicker');
 const jumpTitle = document.getElementById('jumpTitle');
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 // Night mode swaps the identity colours for neon ones (theme.js provides the map); day mode is unchanged
 const tone = (c) => (window.__tone ? window.__tone(c) : c);
 const pad = (n) => String(n).padStart(2, '0');
@@ -98,6 +99,25 @@ function updateJump(role, i, instant) {
   }, 250);
 }
 
+/* ---------- Aurora colour: two layers take turns, so a change is a cheap opacity cross-fade ---------- */
+const auroras = [...hero.querySelectorAll('.hero__aurora')];
+let auroraFront = 0;
+let auroraColour = '';
+function setAurora(colour, instant = false) {
+  if (!auroras.length || colour === auroraColour) return;
+  const first = !auroraColour;
+  auroraColour = colour;
+  if (first || instant || auroras.length < 2) {
+    auroras.forEach((l) => l.style.setProperty('--accent', colour));
+    return;
+  }
+  const back = auroras[1 - auroraFront];
+  back.style.setProperty('--accent', colour);
+  auroras[auroraFront].classList.remove('is-front');
+  back.classList.add('is-front');
+  auroraFront = 1 - auroraFront;
+}
+
 /* ---------- Main switch ---------- */
 function setRole(next) {
   if (next === current) return;
@@ -106,6 +126,7 @@ function setRole(next) {
   const role = ROLES[next];
 
   if (heroInView) root.style.setProperty('--accent', tone(role.accent));
+  setAurora(tone(role.accent));
   swapWord(role.title);
 
   updateJump(role, next, prev < 0);
@@ -167,7 +188,7 @@ const accentObserver = new IntersectionObserver(
         tone(heroInView ? ROLES[current].accent : entry.target.dataset.accent)
       );
       // The page background takes a faint tint of that colour (none for the neutral sections)
-      root.style.setProperty('--tint', heroInView ? '2%' : entry.target.dataset.tint || '3%');
+      root.style.setProperty('--tint', heroInView ? '0%' : entry.target.dataset.tint || '3%'); // the hero's colour comes from the aurora, so the page itself stays untinted there (the aurora's edge veil is --bg)
     });
   },
   { rootMargin: '-50% 0px -50% 0px' }
@@ -176,6 +197,7 @@ const accentObserver = new IntersectionObserver(
 
 // Switching theme re-tones the accent colours already applied
 window.addEventListener('themechange', () => {
+  setAurora(tone(ROLES[Math.max(current, 0)].accent), true);
   sections.forEach((s) => s.style.setProperty('--accent', tone(s.dataset.accent)));
   const under = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
   const sec = under && under.closest('.section[data-accent]');
@@ -199,7 +221,29 @@ window.addEventListener('themechange', () => {
 
     if (!reduceMotion) {
       let raf = 0;
-      let pointer = null;
+      let pointer = null; // in document coordinates, so moving the pointer never has to read layout
+
+      // Where each letter sits (and where the hero spans), measured when the layout changes, not per pointer event
+      let heroTop = 0;
+      let heroBottom = 0;
+      const measure = () => {
+        const sx = scrollX;
+        const sy = scrollY;
+        const h = hero.getBoundingClientRect();
+        heroTop = h.top + sy;
+        heroBottom = h.bottom + sy;
+        for (const L of letters) {
+          if (!L.solid) continue;
+          const r = L.el.getBoundingClientRect();
+          L.cx = r.left + sx + r.width / 2;
+          L.cy = r.top + sy + r.height / 2;
+          L.reach = r.height * 1.05;
+        }
+      };
+      new ResizeObserver(measure).observe(hero);
+      window.addEventListener('resize', measure);
+      window.addEventListener('load', measure);
+      document.fonts?.ready.then(measure);
 
       const aim = () => {
         for (const L of letters) {
@@ -208,10 +252,8 @@ window.addEventListener('themechange', () => {
             L.target = 0;
             continue;
           }
-          const r = L.el.getBoundingClientRect();
-          const reach = r.height * 1.05;
-          const d = Math.hypot(pointer.x - (r.left + r.width / 2), pointer.y - (r.top + r.height / 2));
-          L.target = Math.max(0, 1 - d / reach) ** 1.6;
+          const d = Math.hypot(pointer.x - L.cx, pointer.y - L.cy);
+          L.target = Math.max(0, 1 - d / L.reach) ** 1.6;
         }
       };
 
@@ -239,8 +281,8 @@ window.addEventListener('themechange', () => {
         'pointermove',
         (e) => {
           if (e.pointerType === 'touch') return;
-          const r = hero.getBoundingClientRect();
-          pointer = e.clientY >= r.top && e.clientY <= r.bottom ? { x: e.clientX, y: e.clientY } : null;
+          const y = e.clientY + scrollY;
+          pointer = y >= heroTop && y <= heroBottom ? { x: e.clientX + scrollX, y } : null;
           kick();
         },
         { passive: true }
@@ -268,17 +310,28 @@ window.addEventListener('themechange', () => {
   const canvas = hero.querySelector('.hero__ink');
   if (canvas && !reduceMotion) {
     const ctx = canvas.getContext('2d');
-    const SCALE = 0.25; // the stamps are soft, so a quarter-size canvas looks the same and costs little
+    const SCALE = 0.2; // the stamps are soft, so a quarter-size canvas looks the same and costs little
     const LIFE = 1900; // ms a stamp stays
     const STEP = 22; // px of travel between stamps
     const MAX = 220;
+    const FRAME = 33; // ms between redraws: the wake fades over ~2 s, so ~30 fps looks the same as 60
     let stamps = [];
     let head = null; // where the pointer is now (it always carries a little light)
     let last = null;
     let raf = 0;
+    let lastDraw = 0;
 
+    // The hero's position in the document, kept up to date here so a pointer move never has to read layout
+    let heroLeft = 0;
+    let heroTop = 0;
+    let heroW = 0;
+    let heroH = 0;
     const resize = () => {
       const r = hero.getBoundingClientRect();
+      heroLeft = r.left + scrollX;
+      heroTop = r.top + scrollY;
+      heroW = r.width;
+      heroH = r.height;
       canvas.width = Math.max(1, Math.round(r.width * SCALE));
       canvas.height = Math.max(1, Math.round(r.height * SCALE));
     };
@@ -309,23 +362,49 @@ window.addEventListener('themechange', () => {
       return [rr + m, gg + m, bb + m].map((v) => Math.round(v * 255));
     };
     const TURNS = [0, 0, -34, 38];
-    const pick = () => shifted(ROLES[current].accent, TURNS[Math.floor(Math.random() * TURNS.length)]);
+    const palettes = new Map(); // identity colour -> its four shades, worked out once
+    const pick = () => {
+      const base = ROLES[current].accent;
+      let shades = palettes.get(base);
+      if (!shades) palettes.set(base, (shades = TURNS.map((t) => shifted(base, t))));
+      return shades[Math.floor(Math.random() * shades.length)];
+    };
 
     const stamp = (x, y, boost = 1) => {
       stamps.push({ x, y, t0: performance.now(), r: 150 + Math.random() * 70, c: pick(), boost });
       if (stamps.length > MAX) stamps.shift();
     };
 
-    const soft = (x, y, r, [R, G, B], a) => {
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, `rgba(${R},${G},${B},${a})`);
-      g.addColorStop(1, `rgba(${R},${G},${B},0)`);
-      ctx.fillStyle = g;
-      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    // One soft dot per colour, drawn once; every stamp is then a cheap scaled copy of it
+    const dots = new Map();
+    const dotFor = ([R, G, B]) => {
+      const key = `${R},${G},${B}`;
+      let dot = dots.get(key);
+      if (!dot) {
+        dot = document.createElement('canvas');
+        dot.width = dot.height = 128;
+        const c = dot.getContext('2d');
+        const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+        g.addColorStop(0, `rgba(${R},${G},${B},1)`);
+        g.addColorStop(1, `rgba(${R},${G},${B},0)`);
+        c.fillStyle = g;
+        c.fillRect(0, 0, 128, 128);
+        dots.set(key, dot);
+      }
+      return dot;
+    };
+    const soft = (x, y, r, rgb, a) => {
+      ctx.globalAlpha = a;
+      ctx.drawImage(dotFor(rgb), x - r, y - r, r * 2, r * 2);
     };
 
     const draw = (now) => {
       raf = 0;
+      if (now - lastDraw < FRAME) {
+        raf = requestAnimationFrame(draw);
+        return;
+      }
+      lastDraw = now;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       stamps = stamps.filter((s) => now - s.t0 < LIFE);
       for (const s of stamps) {
@@ -333,6 +412,7 @@ window.addEventListener('themechange', () => {
         soft(s.x * SCALE, s.y * SCALE, s.r * SCALE, s.c, 0.05 * s.boost * k * k);
       }
       if (head) soft(head.x * SCALE, head.y * SCALE, 130 * SCALE, hexToRgb(ROLES[current].accent), 0.16);
+      ctx.globalAlpha = 1;
       if (stamps.length || head) raf = requestAnimationFrame(draw);
     };
     const kick = () => {
@@ -342,10 +422,10 @@ window.addEventListener('themechange', () => {
     document.addEventListener(
       'pointermove',
       (e) => {
-        const r = hero.getBoundingClientRect();
-        const x = e.clientX - r.left;
-        const y = e.clientY - r.top;
-        if (x < 0 || y < 0 || x > r.width || y > r.height) {
+        if (e.pointerType === 'touch') return; // a dragging finger scrolls the page; taps are handled below
+        const x = e.clientX + scrollX - heroLeft;
+        const y = e.clientY + scrollY - heroTop;
+        if (x < 0 || y < 0 || x > heroW || y > heroH) {
           head = null;
           last = null;
           return;
@@ -372,8 +452,9 @@ window.addEventListener('themechange', () => {
     hero.addEventListener(
       'pointerdown',
       (e) => {
-        const r = hero.getBoundingClientRect();
-        for (let i = 0; i < 4; i++) stamp(e.clientX - r.left + (Math.random() - 0.5) * 60, e.clientY - r.top + (Math.random() - 0.5) * 60, 1.6);
+        const x = e.clientX + scrollX - heroLeft;
+        const y = e.clientY + scrollY - heroTop;
+        for (let i = 0; i < 4; i++) stamp(x + (Math.random() - 0.5) * 60, y + (Math.random() - 0.5) * 60, 1.6);
         kick();
       },
       { passive: true }
@@ -659,7 +740,24 @@ document.querySelectorAll('[data-boot]').forEach((el) => {
     set('seconds', pad(s % 60));
   };
   render();
-  setInterval(render, 1000);
+  // Tick only while the clock is on screen and the tab is in view; catch up the moment it returns
+  let tick = 0;
+  let onScreen = false;
+  const sync = () => {
+    const run = onScreen && !document.hidden;
+    if (run && !tick) {
+      render();
+      tick = setInterval(render, 1000);
+    } else if (!run && tick) {
+      clearInterval(tick);
+      tick = 0;
+    }
+  };
+  new IntersectionObserver(([entry]) => {
+    onScreen = entry.isIntersecting;
+    sync();
+  }).observe(el);
+  document.addEventListener('visibilitychange', sync);
 
   // One bar per week since boot, like a status page
   const bars = el.querySelector('.ops__bars');
